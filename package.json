@@ -1,0 +1,1 @@
+{"name":"family-hq","private":true,"type":"module","scripts":{"build":"node build.mjs","check":"node --check web/app.js && node --check web/release.js && node --check worker/api.js && node --check worker/security.js && node --check worker/recovery.js && node --check worker/records.js","dev":"node tests/preview.mjs","test":"npm run build && node --test tests/release.test.mjs"}}
