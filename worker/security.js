@@ -35,19 +35,25 @@ async function vaultState(c){
  if(!trusted(c))return {};
  const v=await c.db.prepare('SELECT * FROM vault_config WHERE id=1').first();
  c.v=v;
+ const prefs=await stmt(c.db,'SELECT minutes,hide FROM security_preferences WHERE owner_id=?',c.uid).first();
+ c.minutes=prefs?.minutes||15;c.hide=!!prefs?.hide;
  const token=c.req.headers.get('X-HQ-Vault');
  if(v&&token){
   c.token=await sign(c,'session:'+token);
   const session=await stmt(c.db,'SELECT expires FROM vault_sessions WHERE uid=? AND token=? AND expires>?',c.uid,c.token,Date.now()).first();
-  c.open=session?.expires||0
+  c.open=session?.expires||0;
+  if(c.open&&c.role==='adult'){
+   const grants=await rows(c.db,'SELECT g.document_id,g.expires FROM document_grants g JOIN records r ON r.id=g.document_id AND r.updated_at=g.record_version WHERE g.recipient_id=? AND g.expires>?',c.uid,Date.now());
+   c.grants=new Map(grants.map(g=>[g.document_id,g.expires]))
+  }
  }
- return {configured:!!v,salt:v?.salt||'',expires:c.open||0}
+ return {minutes:c.minutes,hide:c.hide,configured:!!v,salt:v?.salt||'',expires:c.open||0}
 }
 function requireOpen(c){ensure(trusted(c)&&c.open>Date.now(),'Unlock Family documents first.',423)}
 async function vault(c,action){
  ensure(trusted(c),'Access denied.');const {db,v,uid}=c;
  if(action==='lock'){
-  if(c.token)await stmt(db,'DELETE FROM vault_sessions WHERE token=?',c.token).run();
+  if(c.open)await db.batch([stmt(db,'DELETE FROM vault_sessions WHERE uid=? AND token=?',uid,c.token),change(c,'locked','vault')]);
   return json({ok:true})
  }
  const d=await c.req.json(),setup=action==='setup',recover=action==='recover',rotate=action==='change',reset=setup||recover||rotate;
@@ -59,18 +65,20 @@ async function vault(c,action){
   ensure(v.blocked<=Date.now(),'Too many attempts. Wait 15 minutes.',429);
   let valid=recover?await sign(c,'recover:'+String(d.code||'').trim().toLowerCase())===v.recovery:await sign(c,'proof:'+d.proof)===v.verifier;
   if(!valid){
-   await stmt(db,'UPDATE vault_config SET failures=(failures+1)%5, blocked=CASE WHEN failures>=4 THEN ? ELSE blocked END WHERE id=1',Date.now()+900000).run();
+   await db.batch([change(c,'unsuccessful unlock','vault'),stmt(db,'UPDATE vault_config SET failures=(failures+1)%5, blocked=CASE WHEN failures>=4 THEN ? ELSE blocked END WHERE id=1',Date.now()+900000)]);
    ensure(false,'Incorrect passphrase or recovery code.',403)
   }
  }
- const session=random(),expires=Date.now()+900000,ops=[stmt(db,'DELETE FROM vault_sessions WHERE expires<=?',Date.now())];
+ const session=random(),started=Date.now(),expires=started+c.minutes*60000,ops=[stmt(db,'DELETE FROM vault_sessions WHERE expires<=?',Date.now())];
  let code;
  if(reset){
   ensure(/^[a-f0-9]{64}$/.test(d.next)&&/^[a-f0-9]{32}$/.test(d.salt),'Invalid vault setup.',400);
   code=random();
   ops.push(stmt(db,'DELETE FROM vault_sessions'),stmt(db,'INSERT OR REPLACE INTO vault_config VALUES (1,?,?,?,0,0)',d.salt,await sign(c,'proof:'+d.next),await sign(c,'recover:'+code)))
  }else ops.push(stmt(db,'UPDATE vault_config SET failures=0,blocked=0 WHERE id=1'));
- ops.push(stmt(db,'INSERT INTO vault_sessions VALUES (?,?,?)',await sign(c,'session:'+session),uid,expires),change(c,action,'vault'));
+ const key=await sign(c,'session:'+session);
+ ops.push(stmt(db,'INSERT INTO vault_sessions(token,uid,expires) VALUES (?,?,?)',key,uid,expires),
+  stmt(db,'INSERT INTO session_labels VALUES (?,?,?)',key,scDevice(c),started),change(c,action,'vault'));
  await guarded(c,setup?'NOT EXISTS(SELECT 1 FROM vault_config)':'EXISTS(SELECT 1 FROM vault_config WHERE verifier=? AND blocked<=?)',setup?[]:[v.verifier,Date.now()],ops);
  return json({session,expires,code})
 }

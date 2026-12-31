@@ -1,0 +1,61 @@
+/* Personal planning and drafts */
+.as-space{overflow-wrap:anywhere}
+.as-layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(263px,28%);gap:20px;align-items:start}
+.as-left,.as-side{display:grid;gap:18px;min-width:0;grid-template-columns:minmax(0,1fr)}
+.as-hero{background:#dcf1e6;border:1px solid #cce7d9;border-radius:20px;padding:24px;color:#143f33;position:relative}
+.as-hero h2{font-size:clamp(22px,2.2vw,30px);font-weight:720;line-height:1.22;letter-spacing:-.85px}
+.as-hero p{font-size:14px;color:#3b6053;margin-top:6px}
+.as-hero p,.as-hero h2{max-width:79%}
+.as-paper{position:absolute;width:20%;right:16px;top:10px;max-height:93px;pointer-events:none}
+#assistant-ask{position:relative;display:flex;background:white;border:1px solid #bed9ca;border-radius:14px;padding:5px;margin:20px 0 16px;box-shadow:0 3px 9px #2456450a}
+#assistant-ask:focus-within{outline:2px solid #73b094}
+#assistant-ask input{min-width:0;flex:1;outline:none;border:none;background:transparent;font-size:16px;color:#163b2e;padding:9px}
+#assistant-ask button{min-width:74px}
+.as-picks,.as-topic,.as-consent,.as-line{display:flex;align-items:center;gap:8px}
+.as-picks{flex-wrap:wrap}
+.as-topic{border:none;border-radius:10px;color:#204f41;font-size:14px;line-height:1.3;font-weight:620;padding:10px 12px;min-height:41px;background:#ffffffbf;text-align:left}
+.as-topic:hover{background:#eaf5ef;color:#0c3b2d}.as-topic[aria-pressed=true]{background:#195b47;color:white}
+.as-topic svg{flex-shrink:0}
+.as-side .card{padding:19px}
+.as-tools,.as-letters{display:grid;gap:7px;margin-top:12px}
+.as-tools button{background:#f2f7f4;font-size:15px;min-height:44px;gap:11px}
+.as-tools button[aria-pressed=true]{background:#195b47}
+.as-letters{grid-template-columns:repeat(2,minmax(0,1fr))}
+.as-answer{outline:none;scroll-margin-top:90px}
+.as-heading h2{font-size:23px}
+.as-note{font-size:14px;line-height:1.55;color:#526960;margin:6px 0 10px}
+.as-answer h3{margin:21px 0 3px}
+.as-numbers{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:18px 0}
+.as-numbers>div{display:flex;flex-direction:column;padding:14px 16px;border-radius:13px;background:#e9f4ed;color:#174637}
+.as-numbers>div:nth-child(2){background:#fff2d9;color:#69481c}
+.as-numbers>div:nth-child(3){background:#ebeefa;color:#34476a}
+.as-numbers b{font-size:clamp(20px,2vw,26px);letter-spacing:-.68px;font-variant-numeric:tabular-nums}
+.as-numbers span{font-size:14px}
+.as-line{justify-content:space-between;padding:13px 0;border-bottom:1px solid var(--line);line-height:1.4}
+.as-line>div{min-width:0}
+.as-line b{font-weight:640}
+.as-line small{display:block;margin-top:4px;font-size:14px;color:#586b65}
+.as-line .btn{flex:none;max-width:44%}
+.as-line.as-warn{color:#863f26;padding-left:11px;border-left:3px solid #ebaa82}
+.as-actions{margin-top:18px}.as-actions+.as-note,.as-line+.as-note{margin-top:14px}
+.as-private{padding:20px;background:#e8eeea;border-radius:16px;color:#205842}
+.as-private h3{margin-top:6px}
+.as-pending{background:#fff2d9;padding:2px 18px;border-radius:14px;margin-bottom:18px}
+.as-pending .as-line{border-bottom:none}
+.as-consent{align-items:flex-start;font-size:15px;background:#eaf5ee;padding:15px;border-radius:12px}
+.as-consent input{width:20px;height:20px;flex-shrink:0;accent-color:#185442;margin:2px}
+.as-steps{padding-left:24px;color:#314c43}
+.as-steps li{margin-bottom:9px}
+@media(max-width:1120px){.as-layout{grid-template-columns:minmax(0,1fr)}.as-tools{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:700px){
+ .as-hero{padding:17px 14px}.as-paper{right:8px;width:22%;top:12px}
+ .as-hero p{font-size:13px}.as-hero h2{font-size:21px}
+ #assistant-ask{margin:14px 0 12px}#assistant-ask button{min-width:55px}
+ .as-picks,.as-tools{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+ .as-topic,.as-tools button{font-size:14px;padding:9px;gap:6px;min-height:44px}
+ .as-numbers{gap:6px}.as-numbers>div{padding:12px 8px}.as-numbers span{font-size:13px;line-height:1.3}
+ .as-numbers b{font-size:18px}.as-line small{font-size:13px}.as-side .card{padding:15px}
+ .as-heading h2{font-size:21px}.as-left,.as-side,.as-layout{gap:14px}
+}
+@media(max-width:395px){.as-numbers:has(b:first-child:not(:empty)) b{font-size:16px}.as-topic{font-size:13px;padding:7px}.as-topic svg{width:16px}}
+@media print{.as-side,.as-hero,.as-pending,.as-actions,.as-answer .btn,.as-letters{display:none!important}.as-layout{display:block}.as-line{break-inside:avoid}}

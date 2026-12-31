@@ -42,15 +42,19 @@ function reportCSV(){
   result.push(['Net paid','','','','',paidTotal(period).toFixed(2)],[],['Payment date','Section','Title','Original','Adjustments','Net paid']);
   for(const {parent:p,total} of ledgerRows(period))result.push([p.paid_on,md(p.module)[1],p.title,(p.cents/100).toFixed(2),((total-p.cents)/100).toFixed(2),(total/100).toFixed(2)])
  }
+ if(state.finance&&allowed('expenses')){
+  const t=finTotals(startOf(period),today());
+  result.push([],['Income received',finDec(t.income)],['Net cash flow',finDec(t.net)],['Net savings transfers',finDec(t.saved)],['After savings',finDec(t.available)])
+ }
  downloadFile('Family-HQ-'+period+'-'+today()+'.csv',result.map(a=>a.map(x=>csvValue(x)).join(',')).join('\r\n'),'text/csv')
 }
 function submitBtn(label){return '<button class="btn primary" type="submit">'+esc(label)+'</button>'}
 function vaultIntro(){
  const ready=state.vault?.configured;
- return intro('Family documents','Keep private documents and renewal dates together.')+'<section class="card lockbox"><div class="vshield"><svg width="36" height="36" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2"><rect x="6" y="13" width="20" height="15" rx="3"/><path d="M10 13V9a6 6 0 0 1 12 0v4M16 19v4"/></svg></div><h2>'+(ready?'Your vault is locked':'Protect your family documents')+'</h2><p>'+(ready?'Unlock for 15 minutes on this tab. Lock again when you’re finished.':isAdmin()?'Choose a household passphrase and save the recovery code. Existing documents are private to the administrator.':'Ask the household administrator to set up the vault first.')+'</p><div class="inline">'+(ready?button('Unlock vault','vault-unlock','','primary')+(isAdmin()?button('Use recovery code','vault-recover'):''):isAdmin()?button('Set up vault','vault-setup','','primary'):'')+'</div><div class="small">Server-side encryption · Document reminders appear while unlocked</div></section>'
+ return intro('Family documents','Keep private documents and renewal dates together.',pnav('Security Centre','security'))+'<section class="card lockbox"><div class="vshield"><svg width="36" height="36" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2"><rect x="6" y="13" width="20" height="15" rx="3"/><path d="M10 13V9a6 6 0 0 1 12 0v4M16 19v4"/></svg></div><h2>'+(ready?'Your vault is locked':'Protect your family documents')+'</h2><p>'+(ready?'Unlock for '+(state.vault.minutes||15)+' minute'+(state.vault.minutes===1?'':'s')+' on this tab. Lock again when you’re finished.':isAdmin()?'Choose a household passphrase and save the recovery code. Existing documents are private to the administrator.':'Ask the household administrator to set up the vault first.')+'</p><div class="inline">'+(ready?button('Unlock vault','vault-unlock','','primary')+(isAdmin()?button('Use recovery code','vault-recover'):''):isAdmin()?button('Set up vault','vault-setup','','primary'):'')+'</div><div class="small">Server-side encryption · Document reminders appear while unlocked</div></section>'
 }
 function vaultControls(){
- return '<div class="notice inline">Unlocked until '+esc(new Date(state.vault.expires).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'}))+button('Lock now','vault-lock')+(isAdmin()?button('Change passphrase','vault-change'):'')+'</div>'
+ return '<div class="notice inline">Unlocked until '+esc(new Date(state.vault.expires).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'}))+button('Lock now','vault-lock')+scGo('Manage access','Vault access')+(isAdmin()?button('Change passphrase','vault-change'):'')+'</div>'
 }
 function vaultForm(action){
  const setup=action==='setup',recover=action==='recover',unlock=action==='unlock';
@@ -64,11 +68,12 @@ async function proofOf(pass,salt){
  return toHex(await crypto.subtle.deriveBits({name:'PBKDF2',salt:enc.encode(salt),hash:'SHA-256',iterations:600000},key,256))
 }
 function forgetVault(){
+ if(typeof scForget==='function')scForget();
  clearTimeout(vaultTimer);vaultTicket='';recoveryCode='';modal.innerHTML='';
  if(state.vault)state.vault.expires=0;
  state.records=state.records.filter(r=>r.module!=='documents');
  state.activity=state.activity.filter(a=>a.module!=='documents');
- historyPage.trash=historyPage.trash.filter(r=>r.module!=='documents');query='';draw()
+ historyPage.trash=historyPage.trash.filter(r=>r.module!=='documents');query='';draw();if(page==='security')scLoad()
 }
 async function lockVault(){
  const req=api('vault/lock','POST',{});forgetVault();await req;await refresh()
@@ -94,13 +99,13 @@ function recoveryView(){
  if(backupTab==='Backups')body='<h2>Available backups</h2><p class="muted">Encrypted copies stay in this Site. The first administrator visit each day creates a backup. The latest 14 daily copies are kept. Manual copies are saved separately.</p><div class="notice">Unlock the vault to preview a restore. Recovery fills gaps and leaves current records, household access and vault credentials in place.</div>'+b.map(x=>'<div class="task">'+icon('documents')+'<div class="info"><b>'+esc(fmtLocal(x.stamp))+'</b><div class="meta">'+esc(x.kind)+' · '+x.items+' records · '+x.files+' files</div></div>'+button('Preview','preview-restore','data-id="'+x.id+'"')+'</div>').join('');
  if(backupTab==='Trash')body='<h2>Recently removed</h2><p class="muted">Restore items here. Unlock the vault to include documents. Payment history stays intact.</p>'+(trash.map(x=>'<div class="task"><div class="info"><b>'+esc(x.title)+'</b><div class="meta">'+esc(md(x.module)[1])+' · '+esc(fmtLocal(x.trashed))+'</div></div>'+button('Restore','restore-item','data-id="'+x.id+'"')+'</div>').join('')||'<p class="notice">No removed items in view.</p>');
  if(backupTab==='Activity')body='<h2>Latest changes</h2><p class="muted">Up to 80 actions across your household.</p>'+a.map(x=>'<div class="task"><div class="info"><b>'+esc(x.actor)+'</b> · '+esc(x.action)+'<div class="meta">'+esc(md(x.area)[1])+' · '+esc(fmtLocal(x.happened))+'</div></div></div>').join('');
- return intro('Backup & recovery','Manage your household’s records and review changes.',tools+button('Back up now','backup-now','','primary'),'Administrator')+tabs+'<section class="card rpanel">'+body+'</section>'
+ return intro('Backup & recovery','Manage your household’s records and review changes.',tools+scGo('Verify backups','Backups')+button('Back up now','backup-now','','primary'),'Administrator')+tabs+'<section class="card rpanel">'+body+'</section>'
 }
 async function previewRestore(id){
  if(!unlocked()){vaultForm(state.vault.configured?'unlock':'setup');return}
  const {summary}=await api('recovery/'+id+'/preview','POST',{});previewCounts=summary;
  const n=Object.values(summary).reduce((n,a)=>n+a,0);
- modalOpen('Restore preview','<p>Only missing or removed items can return. Existing versions, family permissions and vault settings stay unchanged.</p>'+Object.entries(summary).map(([k,v])=>'<div class="task"><div class="info">'+esc(({activity:'Activity entries',records:'Records',payments:'Payment entries',files:'Files',settings:'Preferences'})[k])+'</div><b>'+v+'</b></div>').join('')+(n?'<div class="modal-foot">'+button('Cancel','close')+button('Restore missing data','apply-restore','data-id="'+id+'"','primary')+'</div>':'<div class="notice">Nothing is missing from this backup.</div>'))
+ modalOpen('Restore preview','<p>Only missing or removed items can return. Existing versions, family permissions and vault settings stay unchanged.</p>'+Object.entries(summary).map(([k,v])=>'<div class="task"><div class="info">'+esc(({review_items:'Weekly reviews',travel_items:'Travel planner',care_items:'Home & garage',board_items:'Family board',kitchen_items:'Pantry and recipes',money_items:'Financial entries',payment_categories:'Payment categories',activity:'Activity entries',records:'Records',payments:'Payment entries',files:'Files',settings:'Preferences'})[k])+'</div><b>'+v+'</b></div>').join('')+(n?'<div class="modal-foot">'+button('Cancel','close')+button('Restore missing data','apply-restore','data-id="'+id+'"','primary')+'</div>':'<div class="notice">Nothing is missing from this backup.</div>'))
 }
 async function releaseAction(action,el,r){
  const id=el.dataset.id;
@@ -151,8 +156,23 @@ async function refresh(render=true){
  const data=await api('state');
  if(seq!==reading||prior!==vaultTicket)return;
  if(state.member.role&&data.member.role!==state.member.role){location.reload();return}
+ const firstLoad=!state.member.role;
  state=data;
+ if(firstLoad&&data.member.role!=='teen'&&page==='dashboard')page=typeof pdLanding==='function'?pdLanding():dyStart();
+ if(page==='myday'&&!modal.innerHTML)await pdLoad(false);
+ if(page==='task-center'&&!modal.innerHTML)await tcLoad(false);
+ if(page==='life-os'&&!modal.innerHTML){if(render&&!loData)draw();await loLoad(false)}
+ if(page==='executive'&&!modal.innerHTML)await exLoad(false);
+ if(page==='coach'&&!modal.innerHTML)await coLoad(false);
+ if(page==='life-goals'&&!modal.innerHTML)await lgLoad(false);
+ if(page==='career'&&!modal.innerHTML)await crLoad(false);
+ if(page==='habits'&&!modal.innerHTML)await htLoad(false);
+ if(seq!==reading||prior!==vaultTicket)return;
+ if(page==='health'&&data.health&&!modal.innerHTML&&typeof whLoad==='function')await whLoad(false);
  if(prior&&!data.vault.expires)forgetVault();
+ if(vaultTicket&&typeof scSetClock==='function')scSetClock();
+ if(page==='security')await scLoad(false);
+ if(page==='reports'&&typeof rvTab!=='undefined'&&rvTab==='Sunday review'&&!modal.innerHTML)await rvLoad(false);
  if(page==='recovery'&&isAdmin()){
   const h=await api('recovery');
   if(seq!==reading||prior!==vaultTicket)return;

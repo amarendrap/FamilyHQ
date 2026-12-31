@@ -1,0 +1,1 @@
+CREATE TABLE IF NOT EXISTS kitchen_items (id TEXT PRIMARY KEY, kind TEXT NOT NULL, data TEXT NOT NULL, revision INTEGER NOT NULL CHECK (revision > 0));

@@ -1,0 +1,8 @@
+CREATE TABLE IF NOT EXISTS assistant_requests (
+ id TEXT PRIMARY KEY,
+ owner_id TEXT NOT NULL UNIQUE,
+ role TEXT NOT NULL,
+ body TEXT NOT NULL,
+ created INTEGER NOT NULL,
+ expires INTEGER NOT NULL
+);

@@ -1,0 +1,13 @@
+@media screen {
+  body { isolation:isolate; }
+  .main::before {
+    content:""; position:fixed; inset:0 0 0 254px; z-index:-1; pointer-events:none;
+    background:linear-gradient(#ffffff50,#eef7ff99),url("LAKE_IMAGE") center / cover no-repeat;
+  }
+  .main .top { background:rgba(255,255,255,.92); backdrop-filter:blur(12px); }
+  .main .wrap { --shadow:0 5px 22px #12395712; }
+  .main :is(.card,.stat):where(:not([class*=" "])) { background-color:rgba(255,255,255,.93); }
+  .wrap > :is(.intro,.page-head,.pagehead,.heading,.title-row,h1) {background:#ffffffde;padding:14px;border-radius:14px}
+}
+@media screen and (max-width:900px){.main::before{left:225px}}
+@media screen and (max-width:680px){.main::before{left:0;background-position:12% center}}

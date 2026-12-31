@@ -1,8 +1,9 @@
-const fields={records:['id','module','data','updated_at','created_at'],settings:['key','value'],activity:['id','module','action','occurred_at','record_id','amount'],payments:['id','record_id','module','title','paid_on','cents','origin','reason','actor','created_at']};
+const fields={review_items:['id','revision','body'],travel_items:['id','audience','body','revision'],care_items:['id','body','revision'],board_items:['id','revision','body'],kitchen_items:['id','kind','data','revision'],money_items:['id','body','revision'],payment_categories:['payment_id','category'],records:['id','module','data','updated_at','created_at'],settings:['key','value'],activity:['id','module','action','occurred_at','record_id','amount'],payments:['id','record_id','module','title','paid_on','cents','origin','reason','actor','created_at']};
 const tables=Object.keys(fields);
 async function snapshot(c,kind){
  const date=day(c),id=kind==='daily'?'daily-'+date:uuid(),obj='backups/'+uuid();
  if(kind==='daily'&&await stmt(c.db,'SELECT 1 FROM backups WHERE id=?',id).first())return;
+ if(kind==='daily')await c.db.batch([stmt(c.db,'DELETE FROM document_grants WHERE expires<=?',Date.now()),stmt(c.db,'DELETE FROM vault_sessions WHERE expires<=?',Date.now()),stmt(c.db,'DELETE FROM approval_history WHERE happened<?',Date.now()-90*86400000),stmt(c.db,'DELETE FROM health_shares WHERE expires<=?',Date.now()),stmt(c.db,'DELETE FROM assistant_requests WHERE expires<=?',Date.now()),stmt(c.db,'DELETE FROM planner_drafts WHERE expires<=?',Date.now())]);
  const list=await c.db.batch(tables.map(t=>c.db.prepare('SELECT * FROM '+t)));
  const saved=Object.fromEntries(tables.map((t,i)=>[t,list[i].results]));
  saved.files=[];
@@ -23,7 +24,7 @@ async function snapshot(c,kind){
  const stale=await rows(c.db,"SELECT * FROM backups WHERE kind='daily' ORDER BY day DESC LIMIT -1 OFFSET 14");
  for(const b of stale){
   const prior=await readBackup(c,b);
-  await stmt(c.db,'DELETE FROM backups WHERE id=?',b.id).run();
+  await c.db.batch([stmt(c.db,'DELETE FROM backup_checks WHERE backup_id=?',b.id),stmt(c.db,'DELETE FROM backups WHERE id=?',b.id)]);
   await c.env.BUCKET.delete([b.obj,...prior.files.map(f=>f.path)])
  }
 }
@@ -38,9 +39,18 @@ async function recover(c,id,apply){
  for(const t of tables){
   const keys=fields[t],key=keys[0],existing=new Map((await rows(c.db,'SELECT * FROM '+t)).map(x=>[x[key],x]));
   summary[t]=0;
-  for(const row of s[t]){
+  for(const row of s[t]||[]){
    const prior=existing.get(row[key]);
    if(prior){
+    if(t==='kitchen_items'){
+     const item=JSON.parse(prior.data);
+     if(item.archived&&!JSON.parse(row.data).archived){
+      delete item.archived;
+      ops.push(stmt(c.db,'UPDATE kitchen_items SET data=?,revision=revision+1 WHERE id=? AND revision=?',JSON.stringify(item),prior.id,prior.revision));
+      summary[t]++
+     }
+     continue
+    }
     if(t!=='records')continue;
     const doc=row.module==='documents',a=doc?await unseal(c,prior):JSON.parse(prior.data),z=doc?await unseal(c,row):JSON.parse(row.data);
     if(doc&&a.fileKey&&a.fileKey===z.fileKey)restoredDocs.add(row.id);

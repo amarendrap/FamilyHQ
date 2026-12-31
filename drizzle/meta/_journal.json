@@ -1,1 +1,132 @@
-{"version":"7","dialect":"sqlite","entries":[{"idx":0,"version":"6","when":1798135200000,"tag":"0000_family","breakpoints":true},{"idx":1,"version":"6","when":1798145200000,"tag":"0001_protection","breakpoints":true}]}
+{
+  "version": "7",
+  "dialect": "sqlite",
+  "entries": [
+    {
+      "idx": 0,
+      "version": "6",
+      "when": 1798135200000,
+      "tag": "0000_family",
+      "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "6",
+      "when": 1798145200000,
+      "tag": "0001_protection",
+      "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "6",
+      "when": 1798148500000,
+      "tag": "0002_planner",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "6",
+      "when": 1798152100000,
+      "tag": "0003_finance",
+      "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "6",
+      "when": 1798157100000,
+      "tag": "0004_kitchen",
+      "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "6",
+      "when": 1798290000000,
+      "tag": "0005_assistant",
+      "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "6",
+      "when": 1798291800000,
+      "tag": "0006_reminders",
+      "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "6",
+      "when": 1798350000000,
+      "tag": "0007_board",
+      "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "6",
+      "when": 1798351200000,
+      "tag": "0008_care",
+      "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "6",
+      "when": 1798383000000,
+      "tag": "0009_personal_health",
+      "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "6",
+      "when": 1798384500000,
+      "tag": "0010_travel",
+      "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "6",
+      "when": 1798390000000,
+      "tag": "0011_privacy",
+      "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "6",
+      "when": 1798393600000,
+      "tag": "0012_reviews",
+      "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "6",
+      "when": 1798545600000,
+      "tag": "0013_daybook",
+      "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "6",
+      "when": 1798556400000,
+      "tag": "0014_habit_profiles",
+      "breakpoints": true
+    },
+    {
+      "idx": 15,
+      "version": "6",
+      "when": 1798582400000,
+      "tag": "0015_career_profiles",
+      "breakpoints": true
+    },
+    {
+      "idx": 16,
+      "version": "6",
+      "when": 1798586000000,
+      "tag": "0016_life_goal_profiles",
+      "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "6",
+      "when": 1798590000000,
+      "tag": "0017_coach_profiles",
+      "breakpoints": true
+    }
+  ]
+}
