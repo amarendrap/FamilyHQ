@@ -32,7 +32,16 @@ export default {async fetch(req){
  const out=await bridge('login',{email:email.trim().toLowerCase(),password,code:code.trim()})
  return reply(200,null,{'Set-Cookie':cookie(out.token,3500)})
  }
- if(path==='/api/health'&&req.method==='GET')return Response.json(await bridge('health'),{headers:{'Cache-Control':'no-store'}})
+ if(path==='/api/health'&&req.method==='GET'){
+  const {database,storage}=await bridge('health')
+  return Response.json({version:'6.7',database,storage},{headers:{'Cache-Control':'public, s-maxage=30'}})
+ }
+ if(path==='/api/source-week'&&req.method==='GET'&&token&&process.env.HQ_ORIGINAL){
+  if((await bridge('identity',{token})).level!=='admin')return reply(403,'Administrator only')
+  const week=url.searchParams.get('week')
+  if(!/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/.test(week))return reply(400,'Invalid date')
+  return Response.redirect(new URL('/api/my-day/'+week,process.env.HQ_ORIGINAL))
+ }
  if(path==='/api/original'&&req.method==='GET'&&process.env.HQ_ORIGINAL)return Response.redirect(process.env.HQ_ORIGINAL)
  if(!token)return api?reply(401,'Sign in again'):Response.redirect(origin+'/')
  if(path==='/dashboard'){
@@ -47,6 +56,7 @@ export default {async fetch(req){
  if(!api||path==='/api/hq')return reply(404,'Not found')
  return await run(req,token)
  }catch(e){
+ if(!e.status||e.status>=500)console.error('FamilyHQ service error',Number(e.status)||500,req.method)
  if([401,403].includes(e.status)&&path==='/api/reset')return reply(403,'Check your email and single-use recovery code.')
  if([401,403].includes(e.status)&&path==='/api/recovery')return reply(403,'Sign in again and confirm your current password.')
  if([401,403].includes(e.status)&&api&&path!=='/api/signin')return reply(403,'Access denied. Check your permissions or sign in again.')

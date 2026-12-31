@@ -8,5 +8,5 @@ copyFileSync('.openai/hosting.json','dist/.openai/hosting.json');
 
 import {readdirSync} from 'node:fs';
 mkdirSync('lib',{recursive:true});
-copyFileSync('dist/server/index.js','lib/app.mjs');
+writeFileSync('lib/app.mjs',read('dist/server/index.js')+'\nexport {readBackup,fields,crypt};');
 writeFileSync('lib/schema.sql',readdirSync('drizzle').filter(f=>f.endsWith('.sql')).sort().map(f=>read('drizzle/'+f)).join('\n'));

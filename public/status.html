@@ -1,0 +1,16 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Service status · FamilyHQ</title><link rel="stylesheet" href="/portal.css"><link rel="stylesheet" href="/status.css"></head>
+<body><main><header><a href="/">FamilyHQ</a><a href="/dashboard">Dashboard →</a></header>
+<section><small>RELEASE 6.7</small><h1>Service status</h1>
+<p id="health" role="status">Checking the service…</p>
+<div id="ops" hidden><h2>Household storage</h2><dl id="usage"></dl>
+<h2>Backup check</h2><p id="latest"></p>
+<button class="signin" id="verify">Verify latest backup</button>
+<p role="status" id="result">Restore the latest application backup in memory and check its files. Live records stay unchanged.</p>
+<details><summary>Import a private My Day week</summary>
+<p>Select the Monday of the week you want. Sign in to the original dashboard, open the week and save the JSON file. Import it here to encrypt it for your new account. Existing weeks are never overwritten.</p>
+<label>Week starting<input type="date" id="monday"></label>
+<a id="source" target="_blank" rel="noreferrer" hidden>Open original week ↗</a>
+<form id="transfer"><label>Saved week<input type="file" id="file" accept=".json,application/json" required></label>
+<button class="signin">Import this week</button><p role="status" id="imported"></p></form></details></div>
+<h2>What’s new in 6.7</h2><ul><li>Check the connection to the database and private file storage.</li><li>Administrators can review storage usage and rehearse a restore.</li><li>Automated tests check sign-in, role restrictions and recovery before release.</li></ul>
+<a href="/security.html">Account and recovery →</a></section></main><script src="/status.js"></script></body></html>

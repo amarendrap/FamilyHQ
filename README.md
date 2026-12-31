@@ -1,8 +1,16 @@
-# Family HQ 6.6
+# Family HQ 6.7
 
 A mobile-friendly household planner for shared routines, bills, meals, appointments, travel, maintenance and family records.
 
-## Version 6.6
+## Version 6.7
+
+Open Account → Status and release notes to see database and private bucket connectivity. Administrators can see snapshot size and run a restore rehearsal against a temporary in-memory database. This verifies the latest application backup and encrypted file copies, not the entire Supabase project or personal profiles.
+
+To transfer My Day, choose Monday on the status page, open the original week with the original owner account and save the JSON locally. Import the matching JSON while signed in as the new owner. Existing weeks cannot be overwritten. Treat the export as private and remove the plaintext file after confirming the transfer.
+
+Run `python tests/portal.py` after installing Python Playwright and Chromium. The desktop and mobile tests simulate the API. `npm test` exercises the Node worker and isolated persistence, access, import and recovery fixtures. No live credentials are needed for tests.
+
+### Features
 
 Plan weekly meals, review family goals, track habits and prepare trip briefs. The dashboard brings tasks, finances and household routines together.
 

@@ -12,6 +12,7 @@ async function check(uid,path,method='GET',body){
  return run(req,'test',async(op,a)=>{
  if(op==='identity')return {level:s.people.find(p=>p.uid===uid).level}
  if(op==='save')s.payload=a.payload
+ if(op==='get')return Uint8Array.from(Buffer.from(objs[a.key],'base64')).buffer
  if(op==='put')objs[a.key]=a.payload
  return s})
 }
@@ -40,9 +41,25 @@ try {
    return Response.json({level})
   }
   const html=await (await handler.fetch(new Request('https://example.org/dashboard',{headers:{cookie:'__Host-hq=fixture'}}))).text()
-  assert.match(html,/Family HQ 6\.6/)
+  assert.match(html,/Family HQ 6\.7/)
   assert.equal(html.split('action="/api/signout"').length-1,2)
   const {Script}=await import('node:vm')
   new Script(html.match(/<script nonce="[^"]+">([\s\S]*)<\/script>/)[1])
  }
 } finally {global.fetch=original}
+for(const uid of ['2','3']){
+ await assert.rejects(check(uid,'operations'),{status:403})
+ await assert.rejects(check(uid,'verify-backup','POST'),{status:403})
+}
+const before=s.payload
+assert.equal((await check('1','operations')).status,200)
+assert.equal((await check('1','verify-backup','POST')).status,200)
+assert.equal(s.payload,before)
+for(const id of Object.keys(objs))objs[id]='AAAA'
+assert.equal((await check('1','verify-backup','POST')).status,422)
+assert.equal(s.payload,before)
+const sample={week:'2024-01-01',revision:2,config:{cups:8,habits:['a','b','c','d','e'],care:['a','b','c']},days:{'2024-01-01':{note:'sample',water:3,tasks:[{title:'Walk',id:randomUUID(),time:'',minutes:10,done:true}]}}}
+assert.equal((await check('2','import-week','POST',sample)).status,403)
+assert.equal((await check('1','import-week','POST',sample)).status,200)
+assert.equal((await check('1','import-week','POST',sample)).status,409)
+assert.equal((await (await check('1','my-day/'+sample.week)).json()).days[sample.week].note,'sample')

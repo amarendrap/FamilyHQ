@@ -14,7 +14,12 @@ if(!sig)return denied()
  const pub=await crypto.subtle.importKey('jwk',{kty:'OKP',crv:'Ed25519',x:Deno.env.get('HQ_SERVICE_PUBLIC')},'Ed25519',false,['verify'])
  if(!Number.isFinite(at)||Math.abs(Date.now()-at)>60000||!await crypto.subtle.verify('Ed25519',pub,Uint8Array.from(atob(sig),c=>c.charCodeAt(0)),new TextEncoder().encode(body)))return denied()
 }
-if(op==='health'&&sig)return res({version:'6.6'})
+if(op==='health'){
+ const [state,bucket]=await Promise.all([db.from('hq_state').select('id').eq('id',1).single(),db.storage.getBucket('familyhq')])
+ const storage=!!bucket.data&&bucket.data.public===false
+ const database=!!state.data
+ return res({version:'6.7',database,storage},database&&storage?200:503)
+}
 const access=db.from('hq_access')
 if(op==='reset'){
  if(!sig||!code||code.length!==64||password.length<12)return denied()

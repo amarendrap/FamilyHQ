@@ -59,6 +59,7 @@ export default {async fetch(req,env){
  if(p==='/api/career')return await crApi(c);
  if(p==='/api/habits')return await htApi(c,u);
  if(p==='/api/task-center')return await tcApi(c,u);
+ if(p==='/api/import-week')return await importPersonalWeek(c);
  if(p.startsWith('/api/my-day/'))return await pdApi(c,p.slice(12));
  if(p.startsWith('/api/reviews/'))return await rvApi(c,p.slice(13));
  if(p==='/api/health'||p.startsWith('/api/health/'))return await whApi(c,p);

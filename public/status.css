@@ -1,0 +1,14 @@
+main{display:block;max-width:680px}
+header{background:#103550 url(/lake.webp) center 49%/cover;display:flex;justify-content:space-between;padding:22px 24px 85px}
+header a{background:#fff;padding:6px 12px;border-radius:30px;font-weight:650;text-decoration:none}
+section{padding:clamp(22px,5vw,40px)}
+small{color:#326884;font-weight:700;letter-spacing:.13em;margin:0}
+h1{margin:0;font-size:34px}
+h2{font-size:19px;margin:24px 0 8px}
+#health{background:#eff4f8;border-radius:9px;padding:12px;font-weight:600}
+#health.ok{background:#e4f7ee;color:#125738}
+#health.warn{background:#fff2dc;color:#833d0b}
+dl{display:grid;grid-template-columns:1fr auto;gap:8px}
+dd{font-weight:650;text-align:right}
+li{margin-bottom:8px}
+#result{margin-top:10px;font-size:14px}

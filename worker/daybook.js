@@ -97,3 +97,40 @@ async function pdApi(c,week){
   ]);
  return json({...s,revision})
 }
+
+// A signed-in owner may import a personal week from their original Site once.
+async function importPersonalWeek(c){
+ ensure(admin(c)&&c.req.method==='POST','Administrator only.',403)
+ const raw=await c.req.text()
+ ensure(raw.length<=250000,'Week too large.',413)
+ let input
+ try{input=JSON.parse(raw)}catch{ensure(false,'Select a valid JSON export.',400)}
+ const {week,revision,days,config}=input||{}
+ const ok=x=>ensure(x,'Invalid weekly export.',400)
+ ok(typeof week==='string'&&validDay(week)&&pdMonday(week)===week&&week>='1900-01-01'&&week<='2100-12-31'&&Number.isInteger(revision)&&revision>0)
+ ok(days&&typeof days==='object'&&!Array.isArray(days)&&Object.keys(days).length<=7&&config)
+ const s={week,days:{},config:pdDefaults()}
+ const at=day(c)
+ pdChange(s,{...config,date:week,action:'config'},at)
+ for(const [date,d] of Object.entries(days)){
+  ok(validDay(date)&&pdMonday(date)===week&&d&&typeof d==='object'&&!Array.isArray(d))
+  const change=(action,b)=>pdChange(s,{...b,date,action},at)
+  const row=s.days[date]={}
+  for(const field of ['goal','note','mood','water'])if(field in d)change(field,{value:d[field],text:d[field]})
+  for(const field of ['habit','care'])if(field in d){
+   ok(Number.isInteger(d[field])&&d[field]>=0&&d[field]<(field==='habit'?32:8))
+   row[field]=d[field]
+  }
+  ok(!d.tasks||Array.isArray(d.tasks))
+  for(const t of d.tasks||[]){
+   ok(t&&typeof t.id==='string'&&/^[a-f0-9-]{36}$/.test(t.id)&&typeof t.done==='boolean')
+   change('task',{...t,id:undefined,pin:false,status:t.done?'Done':t.phase||'Planned'})
+   row.tasks.at(-1).id=t.id
+  }
+  if(d.top)change('priorities',{refs:d.top})
+ }
+ const body=pack64(await crypt(c,pdKey(c,week,1),enc.encode(JSON.stringify({config:s.config,days:s.days}))))
+ const saved=await stmt(c.db,'INSERT OR IGNORE INTO daybook_weeks(owner_id,week,revision,body) VALUES (?,?,1,?)',c.uid,week,body).run()
+ ensure(saved.meta.changes===1,'This week already exists. No changes made.',409)
+ return json({week,imported:true})
+}
