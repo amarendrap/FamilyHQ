@@ -9,7 +9,8 @@ const db=createClient(url,Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!,{auth:{auto
 const body=await req.text()
 const {op,email,password,code,token,rev,payload,key,path,method,level,at}=JSON.parse(body)
 const sig=req.headers.get('x-hq-signature')
-if(sig){
+if(!sig)return denied()
+{
  const pub=await crypto.subtle.importKey('jwk',{kty:'OKP',crv:'Ed25519',x:Deno.env.get('HQ_SERVICE_PUBLIC')},'Ed25519',false,['verify'])
  if(!Number.isFinite(at)||Math.abs(Date.now()-at)>60000||!await crypto.subtle.verify('Ed25519',pub,Uint8Array.from(atob(sig),c=>c.charCodeAt(0)),new TextEncoder().encode(body)))return denied()
 }
@@ -67,7 +68,6 @@ if(op==='recovery'){
  return error?res({},503):res({recovery})
 }
 if(op==='identity')return res({level:me.level,display:me.display})
-// During rollout unsigned legacy calls remain administrator-only.
 if(me.level!=='admin'){
  if(!sig||level!==me.level||!['adult','teen'].includes(level)||!path?.startsWith('/api/'))return denied()
  if(level==='teen'&&(!['load','save'].includes(op)||!(path==='/api/state'&&method==='GET'||path==='/api/board'&&method==='POST')))return denied()

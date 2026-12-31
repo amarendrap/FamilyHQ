@@ -27,3 +27,22 @@ console.log('Role separation passed')
 process.env.HQ_ORIGIN='https://example.org';const {default:handler}=await import('./api/hq.mjs')
 assert.equal((await handler.fetch(new Request('https://example.org/api/state'))).status,401)
 assert.equal((await handler.fetch(new Request('https://example.org/api/reset',{method:'POST',headers:{origin:'https://invalid.example'}}))).status,403)
+// Render the real production shell against a synthetic identity. No live data or keys.
+const {generateKeyPairSync,verify}=await import('node:crypto')
+const {publicKey,privateKey}=generateKeyPairSync('ed25519')
+process.env.HQ_SERVICE_KEY=privateKey.export({type:'pkcs8',format:'der'}).toString('base64')
+const original=global.fetch
+try {
+ for(const level of ['admin','adult','teen']){
+  global.fetch=async(_,opts)=>{
+   assert(verify(null,Buffer.from(opts.body),publicKey,Buffer.from(opts.headers['x-hq-signature'],'base64')))
+   assert.equal(JSON.parse(opts.body).op,'identity')
+   return Response.json({level})
+  }
+  const html=await (await handler.fetch(new Request('https://example.org/dashboard',{headers:{cookie:'__Host-hq=fixture'}}))).text()
+  assert.match(html,/Family HQ 6\.6/)
+  assert.equal(html.split('action="/api/signout"').length-1,2)
+  const {Script}=await import('node:vm')
+  new Script(html.match(/<script nonce="[^"]+">([\s\S]*)<\/script>/)[1])
+ }
+} finally {global.fetch=original}
