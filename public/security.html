@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer">
+<title>Account · FamilyHQ</title><link rel="stylesheet" href="./portal.css">
+</head><body>
+<main data-pagefind-ignore>
+<div class="scene"></div>
+<section>
+<svg width="46" height="46" viewBox="0 0 48 48" fill="none" aria-hidden="true"><rect width="48" height="48" rx="14" fill="#143f52"/><path d="M10 23 24 11 38 23M14 21V36H34V21" stroke="white" stroke-width="2.4" stroke-linejoin="round"/><circle cx="24" cy="26" r="4" fill="#ff9275"/></svg>
+<h1>Account</h1>
+<form id="issue">
+<p>Save a recovery code now so you can reset your password later. Generating a code replaces the previous one.</p>
+<label>Current password<input type="password" name="password" autocomplete="current-password" required></label>
+<button class="signin">Generate recovery code</button>
+</form>
+<form hidden id="reset">
+<p>Use the one-time code you saved in Account. If you don’t have one, contact your administrator. Email reset is unavailable.</p>
+<label>Email<input type="email" name="email" autocomplete="username" required></label>
+<label>Recovery code<input name="code" autocomplete="off" required></label>
+<label>New password (12–128 characters)<input type="password" autocomplete="new-password" name="password" required minlength="12" maxlength="128"></label>
+<button class="signin">Reset password</button>
+</form>
+<p id="notice" role="status"></p>
+<div id="session"><a href="/dashboard">Return to dashboard</a><form method="post" action="/api/signout"><button class="signin">Sign out</button></form></div>
+<a href="/" id="back" hidden>Return to sign in</a>
+</section></main><script src="/security.js"></script></body></html>
